@@ -1,0 +1,214 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commandes{% endblock %}
+
+{% block body %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-receipt text-primary"></i> Liste des Commandes</h1>
+        <p class="text-muted mb-0">{{ commandes|length }} commande(s)</p>
+    </div>
+    <a href="{{ path('app_commande_prise') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Nouvelle Commande
+    </a>
+</div>
+
+<!-- Filtres rapides -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="btn-group" role="group">
+            <button type="button" class="btn btn-outline-primary active" data-filter="all">
+                Toutes
+            </button>
+            <button type="button" class="btn btn-outline-warning" data-filter="en_attente">
+                En attente
+            </button>
+            <button type="button" class="btn btn-outline-info" data-filter="en_preparation">
+                En préparation
+            </button>
+            <button type="button" class="btn btn-outline-success" data-filter="prete">
+                Prêtes
+            </button>
+            <button type="button" class="btn btn-outline-primary" data-filter="servie">
+                Servies
+            </button>
+            <button type="button" class="btn btn-outline-secondary" data-filter="payee">
+                Payées
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Liste des commandes -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date/Heure</th>
+                        <th>Table</th>
+                        <th>Serveur</th>
+                        <th>Nombre de plats</th>
+                        <th>Total</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for commande in commandes %}
+                    <tr data-statut="{{ commande.statut }}">
+                        <td><strong>#{{ commande.id }}</strong></td>
+                        <td>
+                            <small>{{ commande.createdAt|date('d/m/Y') }}</small><br>
+                            <strong>{{ commande.createdAt|date('H:i') }}</strong>
+                        </td>
+                        <td>
+                            <i class="bi bi-grid-3x3"></i>
+                            {{ commande.tableRestaurant }}
+                        </td>
+                        <td>
+                            <small>{{ commande.serveur.prenom }} {{ commande.serveur.nom }}</small>
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">
+                                {{ commande.ligneCommandes|length }} plat(s)
+                            </span>
+                        </td>
+                        <td>
+                            <strong class="text-primary">{{ commande.total }} DH</strong>
+                        </td>
+                        <td>
+                            <span class="badge bg-{{ commande.statutBadge }}">
+                                {{ commande.statutLabel }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ path('app_commande_show', {id: commande.id}) }}" 
+                                   class="btn btn-sm btn-outline-primary"
+                                   title="Voir">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                
+                                {% if commande.statut == 'servie' %}
+                                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'payee'}) }}" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-success" title="Marquer comme payée" onclick="return confirm('Confirmer le paiement?')">
+                                        <i class="bi bi-cash"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 3em;"></i>
+                            <p class="mt-2">Aucune commande pour le moment</p>
+                            <a href="{{ path('app_commande_prise') }}" class="btn btn-primary">
+                                Créer la première commande
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Statistiques du jour -->
+<div class="row g-4 mt-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">
+                    {% set commandesJour = 0 %}
+                    {% for cmd in commandes %}
+                        {% if cmd.createdAt|date('Y-m-d') == 'now'|date('Y-m-d') %}
+                            {% set commandesJour = commandesJour + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ commandesJour }}
+                </h3>
+                <p class="mb-0">Commandes aujourd'hui</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">
+                    {% set totalJour = 0 %}
+                    {% for cmd in commandes %}
+                        {% if cmd.createdAt|date('Y-m-d') == 'now'|date('Y-m-d') and cmd.statut == 'payee' %}
+                            {% set totalJour = totalJour + cmd.total %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ totalJour|number_format(2) }} DH
+                </h3>
+                <p class="mb-0">CA aujourd'hui</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">
+                    {% set enCours = 0 %}
+                    {% for cmd in commandes %}
+                        {% if cmd.statut in ['en_attente', 'en_preparation', 'prete', 'servie'] %}
+                            {% set enCours = enCours + 1 %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ enCours }}
+                </h3>
+                <p class="mb-0">En cours</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">
+                    {% set totalItems = 0 %}
+                    {% for cmd in commandes %}
+                        {% if cmd.createdAt|date('Y-m-d') == 'now'|date('Y-m-d') %}
+                            {% set totalItems = totalItems + cmd.ligneCommandes|length %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ totalItems }}
+                </h3>
+                <p class="mb-0">Plats servis aujourd'hui</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+<script>
+// Filtrage des commandes
+document.querySelectorAll('[data-filter]').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const filter = this.dataset.filter;
+        
+        // Mise à jour des boutons actifs
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        // Filtrage des lignes
+        document.querySelectorAll('tbody tr[data-statut]').forEach(row => {
+            if (filter === 'all' || row.dataset.statut === filter) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,253 @@
+{# templates/commande/prise_commande.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle Commande{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <h1><i class="bi bi-plus-circle text-primary"></i> Prise de Commande</h1>
+</div>
+
+<form method="post" id="commandeForm">
+    <div class="row g-4">
+        <!-- Sélection de la table -->
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-grid-3x3"></i> Sélection de la Table</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        {% for table in tables %}
+                        <div class="col-md-2">
+                            <input type="radio" 
+                                   class="btn-check" 
+                                   name="table_id" 
+                                   id="table{{ table.id }}" 
+                                   value="{{ table.id }}"
+                                   {% if selectedTable and selectedTable.id == table.id %}checked{% endif %}
+                                   required>
+                            <label class="btn btn-outline-primary w-100" for="table{{ table.id }}">
+                                <i class="bi bi-square d-block" style="font-size: 2em;"></i>
+                                <strong>Table {{ table.numero }}</strong><br>
+                                <small>{{ table.capacite }} places</small>
+                            </label>
+                        </div>
+                        {% else %}
+                        <div class="col-12">
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                Aucune table libre disponible.
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu des plats -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-book"></i> Menu</h5>
+                </div>
+                <div class="card-body">
+                    {% for categorie, plats in platsParCategorie %}
+                    <div class="mb-4">
+                        <h5 class="border-bottom pb-2 text-primary">
+                            <i class="bi bi-tag-fill"></i> {{ categorie }}
+                        </h5>
+                        
+                        <div class="row g-3">
+                            {% for plat in plats %}
+                            <div class="col-md-6">
+                                <div class="card h-100 plat-item" data-plat-id="{{ plat.id }}">
+                                    <div class="row g-0">
+                                        <div class="col-4">
+                                           {% if plat.image %}
+    <img src="{{ vich_uploader_asset(plat, 'imageFile') }}" 
+         class="img-fluid rounded-start h-100" 
+         style="object-fit: cover;"
+         alt="{{ plat.nom }}">
+{% else %}
+    <div class="bg-light h-100 d-flex align-items-center justify-content-center">
+        <i class="bi bi-image" style="font-size: 2em; color: #ccc;"></i>
+    </div>
+{% endif %}
+                                        </div>
+                                        <div class="col-8">
+                                            <div class="card-body p-2">
+                                                <h6 class="card-title mb-1">{{ plat.nom }}</h6>
+                                                <p class="text-primary mb-2"><strong>{{ plat.prix }} DH</strong></p>
+                                                
+                                                <div class="input-group input-group-sm">
+                                                    <button class="btn btn-outline-secondary btn-minus" type="button">
+                                                        <i class="bi bi-dash"></i>
+                                                    </button>
+                                                    <input type="number" 
+                                                           class="form-control text-center quantite-input" 
+                                                           name="plats[{{ plat.id }}][quantite]" 
+                                                           min="0" 
+                                                           value="0"
+                                                           data-prix="{{ plat.prix }}">
+                                                    <button class="btn btn-outline-secondary btn-plus" type="button">
+                                                        <i class="bi bi-plus"></i>
+                                                    </button>
+                                                </div>
+                                                
+                                                <input type="text" 
+                                                       class="form-control form-control-sm mt-1" 
+                                                       name="plats[{{ plat.id }}][remarque]" 
+                                                       placeholder="Remarque..."
+                                                       style="font-size: 0.8em;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Récapitulatif -->
+        <div class="col-md-4">
+            <div class="card position-sticky" style="top: 20px;">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-receipt"></i> Récapitulatif</h5>
+                </div>
+                <div class="card-body">
+                    <div id="recap-items">
+                        <p class="text-muted text-center">Aucun plat sélectionné</p>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <strong>Total:</strong>
+                        <h4 class="text-primary mb-0" id="total-commande">0.00 DH</h4>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Notes (optionnel)</label>
+                        <textarea class="form-control" name="notes" rows="3" placeholder="Notes pour la cuisine..."></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 btn-lg">
+                        <i class="bi bi-check-circle"></i> Valider la commande
+                    </button>
+                    
+                    <a href="{{ path('dashboard') }}" class="btn btn-secondary w-100 mt-2">
+                        <i class="bi bi-x-circle"></i> Annuler
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+{% endblock %}
+
+{% block javascripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('commandeForm');
+    const recapItems = document.getElementById('recap-items');
+    const totalElement = document.getElementById('total-commande');
+    
+    // Gestion des boutons +/-
+    document.querySelectorAll('.btn-plus, .btn-minus').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const input = this.parentElement.querySelector('.quantite-input');
+            let value = parseInt(input.value) || 0;
+            
+            if (this.classList.contains('btn-plus')) {
+                value++;
+            } else if (this.classList.contains('btn-minus') && value > 0) {
+                value--;
+            }
+            
+            input.value = value;
+            updateRecap();
+        });
+    });
+    
+    // Mise à jour lors de la saisie manuelle
+    document.querySelectorAll('.quantite-input').forEach(input => {
+        input.addEventListener('change', updateRecap);
+    });
+    
+    function updateRecap() {
+        let total = 0;
+        let items = [];
+        
+        document.querySelectorAll('.quantite-input').forEach(input => {
+            const quantite = parseInt(input.value) || 0;
+            if (quantite > 0) {
+                const prix = parseFloat(input.dataset.prix);
+                const platCard = input.closest('.plat-item');
+                const platNom = platCard.querySelector('.card-title').textContent;
+                const sousTotal = quantite * prix;
+                
+                items.push({
+                    nom: platNom,
+                    quantite: quantite,
+                    prix: prix,
+                    sousTotal: sousTotal
+                });
+                
+                total += sousTotal;
+            }
+        });
+        
+        // Afficher le récapitulatif
+        if (items.length === 0) {
+            recapItems.innerHTML = '<p class="text-muted text-center">Aucun plat sélectionné</p>';
+        } else {
+            let html = '<div class="list-group">';
+            items.forEach(item => {
+                html += `
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <span><strong>${item.quantite}x</strong> ${item.nom}</span>
+                            <strong>${item.sousTotal.toFixed(2)} DH</strong>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            recapItems.innerHTML = html;
+        }
+        
+        totalElement.textContent = total.toFixed(2) + ' DH';
+    }
+    
+    // Validation du formulaire
+    form.addEventListener('submit', function(e) {
+        let hasItems = false;
+        document.querySelectorAll('.quantite-input').forEach(input => {
+            if (parseInt(input.value) > 0) {
+                hasItems = true;
+            }
+        });
+        
+        if (!hasItems) {
+            e.preventDefault();
+            alert('Veuillez sélectionner au moins un plat!');
+            return false;
+        }
+        
+        const tableSelected = document.querySelector('input[name="table_id"]:checked');
+        if (!tableSelected) {
+            e.preventDefault();
+            alert('Veuillez sélectionner une table!');
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

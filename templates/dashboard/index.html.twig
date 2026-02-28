@@ -1,0 +1,192 @@
+{# templates/dashboard/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Dashboard - Gestion Restaurant{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <h1 class="mb-0">
+        <i class="bi bi-speedometer2 text-primary"></i> Dashboard
+    </h1>
+    <p class="text-muted mb-0">Vue d'ensemble de votre restaurant</p>
+</div>
+
+<!-- Statistiques -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="opacity: 0.9;">Commandes en cours</h6>
+                        <h2 class="mb-0 fw-bold">{{ commandesEnCours }}</h2>
+                    </div>
+                    <i class="bi bi-receipt" style="font-size: 3em; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="opacity: 0.9;">CA Aujourd'hui</h6>
+                        <h2 class="mb-0 fw-bold">{{ chiffreAffairesJour|number_format(2) }} DH</h2>
+                    </div>
+                    <i class="bi bi-cash-coin" style="font-size: 3em; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="opacity: 0.9;">Tables occupées</h6>
+                        <h2 class="mb-0 fw-bold">{{ tablesOccupees }}/{{ totalTables }}</h2>
+                    </div>
+                    <i class="bi bi-grid-3x3" style="font-size: 3em; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card stat-card warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="opacity: 0.9;">Commandes/Jour</h6>
+                        <h2 class="mb-0 fw-bold">{{ commandesAujourdhui }}</h2>
+                    </div>
+                    <i class="bi bi-graph-up" style="font-size: 3em; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Dernières commandes -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-clock-history text-primary"></i> Dernières commandes
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Table</th>
+                                <th>Statut</th>
+                                <th>Total</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for commande in dernieresCommandes %}
+                            <tr>
+                                <td><strong>#{{ commande.id }}</strong></td>
+                                <td>Table {{ commande.tableRestaurant.numero }}</td>
+                                <td>
+                                    <span class="badge bg-{{ commande.statutBadge }}">
+                                        {{ commande.statutLabel }}
+                                    </span>
+                                </td>
+                                <td><strong>{{ commande.total }} DH</strong></td>
+                                <td>
+                                    <a href="{{ path('app_commande_show', {id: commande.id}) }}" 
+                                       class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">
+                                    Aucune commande
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Commandes en préparation (Cuisine) -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="bi bi-fire text-danger"></i> Cuisine - En préparation
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if commandesPreparation|length > 0 %}
+                <div class="list-group">
+                    {% for commande in commandesPreparation %}
+                    <div class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    Commande #{{ commande.id }} - Table {{ commande.tableRestaurant.numero }}
+                                </h6>
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i>
+                                    {{ commande.createdAt|date('H:i') }}
+                                </small>
+                            </div>
+                            <a href="{{ path('app_cuisine_index') }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                Voir
+                            </a>
+                        </div>
+                        <div class="mt-2">
+                            {% for ligne in commande.ligneCommandes %}
+                            <div class="d-flex justify-content-between">
+                                <span>{{ ligne.quantite }}x {{ ligne.plat.nom }}</span>
+                                <span class="badge bg-{{ ligne.statut == 'pret' ? 'success' : 'warning' }}">
+                                    {{ ligne.statut }}
+                                </span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-check-circle" style="font-size: 3em;"></i>
+                    <p class="mt-2">Aucune commande en préparation</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action rapide -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center py-4">
+                <h4 class="mb-3">Prêt à prendre une nouvelle commande ?</h4>
+                <a href="{{ path('app_commande_prise') }}" class="btn btn-light btn-lg">
+                    <i class="bi bi-plus-circle me-2"></i>
+                    Nouvelle Commande
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{# templates/plat/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Plats{% endblock %}
+
+{% block body %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-egg-fried text-primary"></i> Gestion des Plats</h1>
+        <p class="text-muted mb-0">{{ plats|length }} plat(s) au menu</p>
+    </div>
+    <a href="{{ path('app_plat_new') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Nouveau Plat
+    </a>
+</div>
+
+<div class="row g-4">
+    {% for plat in plats %}
+    <div class="col-md-4">
+        <div class="card h-100">
+           {% if plat.image %}
+    <img src="{{ vich_uploader_asset(plat, 'imageFile') }}" 
+         class="card-img-top" 
+         alt="{{ plat.nom }}"
+         style="height: 200px; object-fit: cover;">
+   {% else %}
+    <div class="card-img-top bg-light d-flex align-items-center justify-content-center" 
+         style="height: 200px;">
+        <i class="bi bi-image" style="font-size: 4em; color: #ccc;"></i>
+    </div>
+   {% endif %}
+            
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="card-title mb-0">{{ plat.nom }}</h5>
+                    <span class="badge {{ plat.disponible ? 'bg-success' : 'bg-secondary' }}">
+                        {{ plat.disponible ? 'Disponible' : 'Indisponible' }}
+                    </span>
+                </div>
+                
+                <p class="text-muted small">
+                    <i class="bi bi-tag"></i> {{ plat.categorie.nom }}
+                </p>
+                
+                {% if plat.description %}
+                <p class="card-text">{{ plat.description|length > 80 ? plat.description|slice(0, 80) ~ '...' : plat.description }}</p>
+                {% endif %}
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="text-primary mb-0">{{ plat.prix }} DH</h4>
+                    <div class="btn-group">
+                        <a href="{{ path('app_plat_show', {id: plat.id}) }}" 
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        <a href="{{ path('app_plat_edit', {id: plat.id}) }}" 
+                           class="btn btn-sm btn-outline-warning">
+                            <i class="bi bi-pencil"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="bi bi-info-circle"></i> Aucun plat disponible. 
+            <a href="{{ path('app_plat_new') }}">Créer le premier plat</a>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+vich_uploader:
+    db_driver: orm
+    
+    mappings:
+        plat_images:
+            uri_prefix: /uploads/plats
+            upload_destination: '%kernel.project_dir%/public/uploads/plats'
+            namer: Vich\UploaderBundle\Naming\SmartUniqueNamer

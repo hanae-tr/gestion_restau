@@ -1,0 +1,161 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande #{{ commande.id }}{% endblock %}
+
+{% block body %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-receipt text-primary"></i> Commande #{{ commande.id }}</h1>
+        <p class="text-muted mb-0">
+            <i class="bi bi-clock"></i> {{ commande.createdAt|date('d/m/Y à H:i') }}
+        </p>
+    </div>
+    <div>
+        <a href="{{ path('app_commande_index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Informations principales -->
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Informations</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><strong>Table:</strong> {{ commande.tableRestaurant }}</p>
+                        <p><strong>Serveur:</strong> {{ commande.serveur.prenom }} {{ commande.serveur.nom }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <p><strong>Statut:</strong> 
+                            <span class="badge bg-{{ commande.statutBadge }}">
+                                {{ commande.statutLabel }}
+                            </span>
+                        </p>
+                        <p><strong>Total:</strong> 
+                            <span class="text-primary fs-4">{{ commande.total }} DH</span>
+                        </p>
+                    </div>
+                </div>
+                
+                {% if commande.notes %}
+                <div class="alert alert-info mt-3">
+                    <strong><i class="bi bi-sticky"></i> Notes:</strong> {{ commande.notes }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Détails de la commande -->
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-list-ul"></i> Détails de la commande</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Plat</th>
+                                <th>Prix unitaire</th>
+                                <th>Quantité</th>
+                                <th>Sous-total</th>
+                                <th>Remarque</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ligne in commande.ligneCommandes %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if ligne.plat.image %}
+                                            <img src="/uploads/plats/{{ ligne.plat.image }}"
+                                                 class="plat-image me-2"
+                                                 alt="{{ ligne.plat.nom }}"
+                                                 style="width: 50px; height: 50px; object-fit: cover; border-radius: 5px;">
+                                        {% endif %}
+                                        <strong>{{ ligne.plat.nom }}</strong>
+                                    </div>
+                                </td>
+                                <td>{{ ligne.prixUnitaire }} DH</td>
+                                <td><span class="badge bg-secondary">{{ ligne.quantite }}</span></td>
+                                <td><strong>{{ ligne.sousTotal }} DH</strong></td>
+                                <td>
+                                    {% if ligne.remarque %}
+                                    <small class="text-muted">{{ ligne.remarque }}</small>
+                                    {% else %}
+                                    <small class="text-muted">-</small>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-primary">
+                                <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                <td colspan="2"><h5 class="mb-0 text-primary">{{ commande.total }} DH</h5></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions rapides -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="bi bi-gear"></i> Actions</h5>
+            </div>
+            <div class="card-body">
+                <h6 class="text-muted mb-3">Changer le statut</h6>
+                
+                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'en_attente'}) }}" class="mb-2">
+                    <button type="submit" 
+                            class="btn btn-outline-secondary w-100 {{ commande.statut == 'en_attente' ? 'active' : '' }}"
+                            {% if commande.statut == 'en_attente' %}disabled{% endif %}>
+                        <i class="bi bi-clock"></i> En attente
+                    </button>
+                </form>
+                
+                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'en_preparation'}) }}" class="mb-2">
+                    <button type="submit" 
+                            class="btn btn-outline-warning w-100 {{ commande.statut == 'en_preparation' ? 'active' : '' }}"
+                            {% if commande.statut == 'en_preparation' %}disabled{% endif %}>
+                        <i class="bi bi-fire"></i> En préparation
+                    </button>
+                </form>
+                
+                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'prete'}) }}" class="mb-2">
+                    <button type="submit" 
+                            class="btn btn-outline-success w-100 {{ commande.statut == 'prete' ? 'active' : '' }}"
+                            {% if commande.statut == 'prete' %}disabled{% endif %}>
+                        <i class="bi bi-check-circle"></i> Prête
+                    </button>
+                </form>
+                
+                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'servie'}) }}" class="mb-2">
+                    <button type="submit" 
+                            class="btn btn-outline-primary w-100 {{ commande.statut == 'servie' ? 'active' : '' }}"
+                            {% if commande.statut == 'servie' %}disabled{% endif %}>
+                        <i class="bi bi-basket"></i> Servie
+                    </button>
+                </form>
+                
+                <form method="post" action="{{ path('app_commande_changer_statut', {id: commande.id, statut: 'payee'}) }}" class="mb-3" onsubmit="return confirm('Confirmer le paiement de cette commande?');">
+                    <button type="submit" 
+                            class="btn btn-outline-dark w-100 {{ commande.statut == 'payee' ? 'active' : '' }}"
+                            {% if commande.statut == 'payee' %}disabled{% endif %}>
+                        <i class="bi bi-cash"></i> Payée
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

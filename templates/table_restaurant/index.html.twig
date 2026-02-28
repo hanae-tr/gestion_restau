@@ -1,0 +1,157 @@
+{# templates/table_restaurant/index.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des Tables{% endblock %}
+
+{% block body %}
+<div class="page-header d-flex justify-content-between align-items-center">
+    <div>
+        <h1><i class="bi bi-grid-3x3 text-primary"></i> Gestion des Tables</h1>
+        <p class="text-muted mb-0">{{ tables|length }} table(s) au total</p>
+    </div>
+    {% if is_granted('ROLE_ADMIN') %}
+    <a href="{{ path('app_table_new') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Nouvelle Table
+    </a>
+    {% endif %}
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ tables|filter(t => t.statut == 'libre')|length }}</h3>
+                <p class="mb-0">Tables libres</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-danger text-white">
+            <div class="card-body text-center">
+                <h3>{{ tables|filter(t => t.statut == 'occupee')|length }}</h3>
+                <p class="mb-0">Tables occupées</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>{{ tables|filter(t => t.statut == 'reservee')|length }}</h3>
+                <p class="mb-0">Tables réservées</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Plan des tables -->
+<div class="card">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="bi bi-layout-three-columns"></i> Plan des tables</h5>
+    </div>
+    <div class="card-body">
+        <div class="row g-4">
+            {% for table in tables %}
+            <div class="col-md-3">
+                <div class="card h-100 table-card border-{{ table.statut == 'libre' ? 'success' : (table.statut == 'occupee' ? 'danger' : 'warning') }}">
+                    <div class="card-body text-center">
+                        <div class="table-icon mb-3">
+                            <i class="bi bi-square" style="font-size: 4em; color: 
+                                {% if table.statut == 'libre' %}#28a745
+                                {% elseif table.statut == 'occupee' %}#dc3545
+                                {% else %}#ffc107{% endif %};"></i>
+                        </div>
+                        
+                        <h4 class="mb-1">Table {{ table.numero }}</h4>
+                        <p class="text-muted mb-2">
+                            <i class="bi bi-people"></i> {{ table.capacite }} places
+                        </p>
+                        
+                        <span class="badge bg-{{ table.statut == 'libre' ? 'success' : (table.statut == 'occupee' ? 'danger' : 'warning') }} mb-3">
+                            {{ table.statut|replace({'_': ' '})|capitalize }}
+                        </span>
+                        
+                        <div class="d-grid gap-2">
+                            {% if table.statut == 'libre' %}
+                            <a href="{{ path('app_commande_prise', {table: table.id}) }}" 
+                               class="btn btn-sm btn-success">
+                                <i class="bi bi-plus-circle"></i> Nouvelle commande
+                            </a>
+                            {% endif %}
+                            
+                            {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('app_table_edit', {id: table.id}) }}" 
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Modifier
+                            </a>
+                            {% endif %}
+                            
+                            <div class="btn-group" role="group">
+                                <button type="button" 
+                                        class="btn btn-sm btn-outline-success btn-statut"
+                                        data-table-id="{{ table.id }}"
+                                        data-statut="libre"
+                                        {{ table.statut == 'libre' ? 'disabled' : '' }}>
+                                    Libre
+                                </button>
+                                <button type="button" 
+                                        class="btn btn-sm btn-outline-warning btn-statut"
+                                        data-table-id="{{ table.id }}"
+                                        data-statut="reservee"
+                                        {{ table.statut == 'reservee' ? 'disabled' : '' }}>
+                                    Réservée
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Aucune table configurée.
+                    {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_table_new') }}">Créer la première table</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<style>
+.table-card {
+    transition: all 0.3s;
+}
+
+.table-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+}
+</style>
+
+{% endblock %}
+
+{% block javascripts %}
+<script>
+document.querySelectorAll('.btn-statut').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const tableId = this.dataset.tableId;
+        const statut = this.dataset.statut;
+        
+        if (confirm(`Changer le statut de cette table en "${statut}" ?`)) {
+            fetch(`/table/${tableId}/changer-statut/${statut}`, {
+                method: 'POST',
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    location.reload();
+                }
+            });
+        }
+    });
+});
+</script>
+{% endblock %}

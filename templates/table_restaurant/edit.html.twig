@@ -1,0 +1,44 @@
+{# templates/table_restaurant/edit.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier Table{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <h1><i class="bi bi-pencil text-primary"></i> Modifier la Table</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                {{ form_start(form) }}
+                    {{ form_row(form.numero) }}
+                    {{ form_row(form.capacite) }}
+                    {{ form_row(form.statut) }}
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ path('app_table_index') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Retour
+                        </a>
+                        <div>
+                            <form method="post" 
+                                  action="{{ path('app_table_delete', {'id': table.id}) }}" 
+                                  onsubmit="return confirm('Supprimer cette table?');" 
+                                  style="display: inline-block;">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete' ~ table.id) }}">
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-trash"></i> Supprimer
+                                </button>
+                            </form>
+                            <button type="submit" class="btn btn-primary ms-2">
+                                <i class="bi bi-check-circle"></i> Enregistrer
+                            </button>
+                        </div>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

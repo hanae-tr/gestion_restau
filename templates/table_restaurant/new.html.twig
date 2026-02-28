@@ -1,0 +1,33 @@
+{# templates/table_restaurant/new.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle Table{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <h1><i class="bi bi-plus-circle text-primary"></i> Nouvelle Table</h1>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                {{ form_start(form) }}
+                    {{ form_row(form.numero) }}
+                    {{ form_row(form.capacite) }}
+                    {{ form_row(form.statut) }}
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <a href="{{ path('app_table_index') }}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Retour
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Créer
+                        </button>
+                    </div>
+                {{ form_end(form) }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
